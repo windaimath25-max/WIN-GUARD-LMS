@@ -519,8 +519,8 @@ sync();return bx}
 // Setelah diisi, simpan file ini lalu unggah ke hosting dengan nama index.html.
 // =====================================================================
 const IS_PREVIEW = false; // true = versi percobaan, data lokal di browser (tidak untuk ujian sungguhan)
-let SUPABASE_URL = "URL_SUPABASE_ANDA";        // contoh: "https://abcdefgh.supabase.co"
-let SUPABASE_ANON_KEY = "ANON_KEY_ANDA";       // contoh: "eyJhbGciOi..." atau "sb_publishable_..."
+let SUPABASE_URL = "https://vgpcqtiwurqigjtrenrb.supabase.co";        // contoh: "https://abcdefgh.supabase.co"
+let SUPABASE_ANON_KEY = "sb_publishable_5dHivS4jDWdc4nocvYcaZw_ThYJx-6s";       // contoh: "eyJhbGciOi..." atau "sb_publishable_..."
 // ---------------------------------------------------------------------
 (()=>{const k=String(SUPABASE_ANON_KEY);let bad=/^sb_secret_/i.test(k);try{const p=JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(p.role=='service_role')bad=true}catch(e){}
 if(bad){document.addEventListener('DOMContentLoaded',()=>{document.body.innerHTML='<p style="padding:24px;font:16px sans-serif;color:#b91c1c"><b>Kunci rahasia terdeteksi (service_role/secret).</b> Jangan dipakai di HTML. Ganti dengan kunci anon/public di bagian KONFIGURASI.</p>'});throw new Error('Kunci rahasia terdeteksi')}
