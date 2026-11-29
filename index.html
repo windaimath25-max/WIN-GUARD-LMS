@@ -540,10 +540,10 @@ const mo=(h,nc)=>{$('#md').innerHTML='<div>'+(nc?'':`<button class=x onclick=cm(
 al=m=>mo(`<p>${E(m)}</p><button class=b onclick=cm()>OK</button>`),T=async f=>{try{await f()}catch(e){al('Gagal: '+(e.message||e))}},rf=()=>go(P);
 
 const db={
-async sel(t,f={}){if(IS_PREVIEW)return M[t].filter(r=>Object.keys(f).every(k=>r[k]==f[k]));let q=cl().from('lms_'+t+(TOK&&U&&U.role=='siswa'&&t=='jadwal_asesmen'?'_pub':'')).select('*');for(const k in f)q=q.eq(k,f[k]);const{data,error}=await q.order('id');if(error)throw error;return data},
+async sel(t,f={}){if(IS_PREVIEW)return M[t].filter(r=>Object.keys(f).every(k=>r[k]==f[k]));const tb='lms_'+t+(TOK&&U&&U.role=='siswa'&&t=='jadwal_asesmen'?'_pub':''),out=[];for(let o=0;;){let q=cl().from(tb).select('*',{count:'exact'});for(const k in f)q=q.eq(k,f[k]);const{data,error,count}=await q.order('id').range(o,o+999);if(error)throw error;out.push(...data);o+=data.length;if(!data.length||(count!=null?out.length>=count:data.length<1000))break}return out},
 async ins(t,r){if(IS_PREVIEW){r={...r,id:N++};M[t].push(r);return r}const{data,error}=await cl().from('lms_'+t).insert(r).select().single();if(error)throw error;return data},
 async upd(t,id,r){if(IS_PREVIEW){Object.assign(M[t].find(x=>x.id==id),r);return}const{error}=await cl().from('lms_'+t).update(r).eq('id',id);if(error)throw error},
-async gt(t,id){if(IS_PREVIEW)return M[t].filter(r=>r.id>id);const{data,error}=await cl().from('lms_'+t).select('*').gt('id',id).order('id');if(error)throw error;return data},
+async gt(t,id){if(IS_PREVIEW)return M[t].filter(r=>r.id>id);const out=[];for(let o=0;;){const{data,error,count}=await cl().from('lms_'+t).select('*',{count:'exact'}).gt('id',id).order('id').range(o,o+999);if(error)throw error;out.push(...data);o+=data.length;if(!data.length||(count!=null?out.length>=count:data.length<1000))break}return out},
 async bulkr(t,a){if(IS_PREVIEW){const r=a.map(x=>({...x,id:N++}));M[t].push(...r);return r}const{data,error}=await cl().from('lms_'+t).insert(a).select();if(error)throw error;return data},
 async bulk(t,a){if(IS_PREVIEW){a.forEach(r=>M[t].push({...r,id:N++}));return}for(let i=0;i<a.length;i+=200){const{error}=await cl().from('lms_'+t).insert(a.slice(i,i+200));if(error)throw error}},
 async del(t,id){if(IS_PREVIEW){M[t]=M[t].filter(x=>x.id!=id);return}const{error}=await cl().from('lms_'+t).delete().eq('id',id);if(error)throw error}};
@@ -1075,8 +1075,8 @@ function imDet(d,hint){let best='',bs=-99;for(const e of Object.keys(IMF)){const
 if(m[f[0][0]]<0)s-=5;if(e=='siswa'&&m.nomor_peserta>=0)s+=4;if(e=='guru'&&m.nip>=0)s+=3;if(e=='guru'&&m.mapel>=0&&m.email>=0)s+=1;if(e=='topik'&&m.kkm>=0)s+=4;if(e=='rombel'&&m.wali_kelas>=0)s+=3;if(hint&&hint==e)s+=6;
 if(s>bs){bs=s;best=e}}return best}
 function imMk(name,rows,def){rows=rows.map(r=>r.map(imZ)).filter(r=>r.some(Boolean));if(!rows.length)return null;
-let hi=-1;for(let i=0;i<Math.min(8,rows.length);i++){const c=rows[i].filter(x=>imKn.has(imN(x))).length;if(c>=2||(c>=1&&rows[i].filter(Boolean).length<=2&&rows.length>1)){hi=i;break}}
-const w=Math.max(...rows.map(r=>r.length)),h0=hi>=0?rows[hi]:[],hdr=Array.from({length:w},(_,i)=>h0[i]||'Kolom '+(i+1)),d={name,hdr,rows:rows.slice(hi+1),hd:hi>=0,ent:'',map:{}};
+let hi=-1,hb=0;const kn2=[...imKn];for(let i=0;i<Math.min(60,rows.length);i++){const c=rows[i].filter(x=>{const n=imN(x);return n&&(imKn.has(n)||kn2.some(k=>k.length>=6&&n.length<=k.length+12&&n.includes(k)))}).length,nz=rows[i].filter(Boolean).length,sc=c>=2||(c>=1&&nz<=2&&rows.length>1)?c:0;if(sc>hb){hb=sc;hi=i}}
+const w=Math.max(...rows.map(r=>r.length)),h0=hi>=0?rows[hi]:[],hdr=Array.from({length:w},(_,i)=>h0[i]||'Kolom '+(i+1)),d={name,hdr,rows:(r=>{/*imRS*/if(hi>=0&&r.length&&r[0].filter(Boolean).length>=3&&r[0].filter(Boolean).every(x=>/^\d{1,2}$/.test(x)))r.shift();return r})(rows.slice(hi+1)),hd:hi>=0,ent:'',map:{}};
 if(!d.rows.length)return null;
 d.ent=def&&def!='auto'?def:(hi>=0?imDet(d,imHint(name)):(imHint(name)||imGuess(d)));d.map=hi>=0?imAuto(d,d.ent):imPos(d,d.ent);return d}
 
@@ -1158,7 +1158,7 @@ for(let i=0;i<IMS.ds.length;i++){const d=IMS.ds[i],A=await imAn(d),f=IMF[d.ent].
 h+=`<div class=cd style="padding:14px"><div class=hd><b>${E(d.name)} <span class=mu>· ${d.rows.length} baris</span></b><span class=tbr><label style="margin:0">Jenis data</label><select ${ST} onchange="imEnt(${i},this.value)">${Object.entries(IMF).map(([k,v])=>`<option value=${k} ${k==d.ent?'selected':''}>${v.n}</option>`).join('')}</select><button class="b l" onclick="imDrop(${i})">Buang</button></span></div>
 <div class=imm>${f.map(([k,l,rq])=>`<div><label>${l}${rq?' *':''}</label><select onchange="imMap(${i},'${k}',this.value)"><option value=-1>(kosong)</option>${d.hdr.map((x,j)=>`<option value=${j} ${d.map[k]==j?'selected':''}>${j+1}. ${E(x)}</option>`).join('')}</select></div>`).join('')}</div>
 <p class=tbr style="margin:4px 0 10px">${['baru','perbarui','dobel','error'].filter(k=>n[k]).map(k=>`<span class="tg ${IMC[k]}">${n[k]} ${IML[k]}</span>`).join(' ')||'<span class=mu>Tidak ada baris</span>'}${d.hd?'':' <span class=mu style="font-size:12px">Judul kolom tidak ditemukan, kolom dibaca berurutan.</span>'}</p>
-${tab(['#',...f.map(x=>x[1]),'Status'],A.slice(0,6).map(a=>[a.i+1,...f.map(x=>x[0]=='password'?(a.rec.password?'••••':''):E(a.rec[x[0]]||'')),`<span class="tg ${IMC[a.st]}">${IML[a.st]}</span>${a.msg?' <small class=mu>'+E(a.msg)+'</small>':''}`]))}${A.length>6?`<p class="mu ft">Menampilkan 6 dari ${A.length} baris.</p>`:''}</div>`}
+${tab(['#',...f.map(x=>x[1]),'Status'],A.slice(0,100).map(a=>[a.i+1,...f.map(x=>x[0]=='password'?(a.rec.password?'••••':''):E(a.rec[x[0]]||'')),`<span class="tg ${IMC[a.st]}">${IML[a.st]}</span>${a.msg?' <small class=mu>'+E(a.msg)+'</small>':''}`]))}${A.length>100?`<p class="mu ft">Menampilkan 100 dari ${A.length} baris. Semua baris tetap diproses saat disimpan.</p>`:''}</div>`}
 h+=`<div class=tbr><button class=b onclick="imSave()" ${tot?'':'disabled'}>Simpan ${tot} data ke Manajemen Institusi</button><button class="b l" onclick="IMS.ds=[];imRender()">Kosongkan</button></div>`;c.innerHTML=h}
 const imEnt=(i,v)=>{const d=IMS.ds[i];d.ent=v;d.map=d.hd?imAuto(d,v):imPos(d,v);imRender()},imMap=(i,k,v)=>{IMS.ds[i].map[k]=+v;imRender()},imDrop=i=>{IMS.ds.splice(i,1);imRender()},
 imgo=k=>{IMS.def=k;TB.m=4;go('mgmt')};
